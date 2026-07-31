@@ -9,4 +9,5 @@ analysis/
 *.mp4
 *.mov
 *.json
+!.codex-plugin/plugin.json
 !skills/**/agents/openai.yaml

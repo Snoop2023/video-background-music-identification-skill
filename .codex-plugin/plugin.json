@@ -1,0 +1,37 @@
+{
+  "name": "video-background-music-identification-skill",
+  "version": "1.0.0",
+  "description": "Extract, separate, identify, and independently verify background music in noisy video.",
+  "author": {
+    "name": "Snoopy-zhouyue",
+    "url": "https://github.com/Snoop2023"
+  },
+  "homepage": "https://github.com/Snoop2023/video-background-music-identification-skill#readme",
+  "repository": "https://github.com/Snoop2023/video-background-music-identification-skill",
+  "license": "MIT",
+  "keywords": [
+    "audio-fingerprinting",
+    "background-music",
+    "codex-skill",
+    "ffmpeg",
+    "hpss",
+    "music-information-retrieval",
+    "shazam"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Video Background Music Identification",
+    "shortDescription": "Identify and verify music hidden inside noisy video audio.",
+    "longDescription": "Extract mixed video audio, separate harmonic music from ambience, obtain consent-gated fingerprint candidates, and independently verify exact recordings with full-track normalized cross-correlation.",
+    "developerName": "Snoopy-zhouyue",
+    "category": "Productivity",
+    "capabilities": [
+      "Audio analysis",
+      "Local file processing",
+      "Evidence-backed reporting"
+    ],
+    "websiteURL": "https://github.com/Snoop2023/video-background-music-identification-skill",
+    "brandColor": "#44546A",
+    "defaultPrompt": "Identify and independently verify the background music in this video."
+  }
+}

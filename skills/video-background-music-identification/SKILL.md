@@ -50,7 +50,7 @@ Never label an external ambience preview as an isolated stem from the source.
 
 ## Dependencies
 
-Require `ffmpeg` and `ffprobe`. Install Python packages from the repository `requirements.txt`. Treat `shazamio` as an unofficial client whose behavior can change; document failures and use another authorized recognition service when necessary.
+Require `ffmpeg` and `ffprobe`. Install Python packages from `scripts/requirements.txt`. Treat `shazamio` as an unofficial client whose behavior can change; document failures and use another authorized recognition service when necessary.
 
 ## Privacy and Copyright
 
