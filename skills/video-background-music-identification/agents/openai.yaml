@@ -1,0 +1,4 @@
+interface:
+  display_name: "视频背景音乐识别"
+  short_description: "从含风声、人声等混合音轨中分离、识别并验证背景音乐"
+  default_prompt: "Use $video-background-music-identification to identify and independently verify the background music in this video."

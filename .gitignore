@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+analysis/
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.mov
+*.json
+!skills/**/agents/openai.yaml
