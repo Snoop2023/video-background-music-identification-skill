@@ -42,4 +42,3 @@ def test_manifest_redacts_paths_and_respects_clip(tmp_path: Path) -> None:
     assert manifest["clip"] == {"start_seconds": 0.5, "duration_seconds": 1.0}
     assert (output / "full_audio.wav").is_file()
     assert (output / "music_harmonic_hpss.wav").is_file()
-

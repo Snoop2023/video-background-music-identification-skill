@@ -18,4 +18,3 @@ def test_skill_and_plugin_structure() -> None:
     assert manifest["name"] == ROOT.name
     assert manifest["version"] == "1.1.0"
     assert manifest["skills"] == "./skills/"
-

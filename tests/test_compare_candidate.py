@@ -49,4 +49,3 @@ def test_cli_redacts_paths_and_reports_offset(tmp_path: Path) -> None:
     assert result["best_absolute_ncc"] > 0.99
     assert str(tmp_path) not in rendered
     assert result["query"] == "query.wav"
-
