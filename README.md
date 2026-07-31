@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Codex Skill](https://img.shields.io/badge/Codex-Skill-44546A)](skills/video-background-music-identification/SKILL.md)
 [![Plugin Manifest](https://img.shields.io/badge/Codex-Plugin-44546A)](.codex-plugin/plugin.json)
+[![Validate](https://github.com/Snoop2023/video-background-music-identification-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/Snoop2023/video-background-music-identification-skill/actions/workflows/validate.yml)
 
 A reusable Codex Skill and Plugin for identifying music hidden inside noisy video audio. It extracts the mixed track, separates harmonic music from wind or sound effects, requests fingerprint matches with explicit consent, and independently verifies candidates through full-track normalized cross-correlation.
 
@@ -12,9 +13,11 @@ A reusable Codex Skill and Plugin for identifying music hidden inside noisy vide
 
 - Extract lossless and listening audio copies with FFmpeg.
 - Create an HPSS harmonic layer for music obscured by broad noise.
+- Create an optional Demucs no-vocals layer for speech-heavy material.
 - Gate external Shazam fingerprint submission behind explicit consent.
 - Verify the exact recording and timestamp with strict sliding NCC.
 - Compare against plausible false positives instead of trusting one match.
+- Process selected intervals from long videos and redact local paths by default.
 - Produce clearly labeled files and an evidence-backed report.
 
 ## Repository layout
@@ -23,6 +26,7 @@ A reusable Codex Skill and Plugin for identifying music hidden inside noisy vide
 .
 ├── .codex-plugin/
 │   └── plugin.json                   # Standard Codex Plugin manifest
+├── .github/workflows/validate.yml    # Portable CI validation
 ├── skills/
 │   └── video-background-music-identification/
 │       ├── SKILL.md                  # Workflow and decision gates
@@ -30,6 +34,7 @@ A reusable Codex Skill and Plugin for identifying music hidden inside noisy vide
 │       ├── scripts/                  # Extraction, recognition, verification
 │       ├── references/               # Methods, prompts, worked case
 │       └── assets/report-template.md # Reusable report template
+├── tests/                             # Synthetic and privacy regression tests
 ├── CONTRIBUTING.md
 ├── LICENSE
 └── README.md
@@ -54,15 +59,37 @@ mkdir -p ~/.agents/skills
 cp -R video-background-music-identification-skill/skills/video-background-music-identification ~/.agents/skills/
 ```
 
+Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.agents\skills"
+Copy-Item -Recurse "video-background-music-identification-skill\skills\video-background-music-identification" "$HOME\.agents\skills\"
+```
+
 Codex detects Skill changes automatically. Restart Codex when the new Skill does not appear immediately.
 
 The repository also includes a standard `.codex-plugin/plugin.json` manifest for Plugin packaging and distribution.
 
 ## Dependencies
 
+Create a virtual environment first:
+
 ```bash
-brew install ffmpeg
-python3 -m pip install -r skills/video-background-music-identification/scripts/requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r skills/video-background-music-identification/scripts/requirements-core.txt
+```
+
+Install FFmpeg with `brew install ffmpeg` on macOS, `sudo apt-get install ffmpeg` on Debian/Ubuntu, or `winget install Gyan.FFmpeg` on Windows. In PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
+
+Install optional features only when needed:
+
+```bash
+# Fingerprint recognition
+python3 -m pip install -r skills/video-background-music-identification/scripts/requirements-recognition.txt
+
+# Speech or vocal separation; larger download
+python3 -m pip install -r skills/video-background-music-identification/scripts/requirements-speech.txt
 ```
 
 ## Usage
@@ -98,7 +125,16 @@ Prepare the audio layers:
 
 ```bash
 python3 skills/video-background-music-identification/scripts/prepare_audio.py \
-  INPUT.mp4 --output-dir analysis
+  INPUT.mp4 --start 120 --duration 60 --output-dir analysis
+```
+
+For short media, omit `--start` and `--duration`. For long media, begin with a representative 20–90 second interval to reduce memory use and recognition noise.
+
+When speech or singing covers the music, create an optional no-vocals derivative:
+
+```bash
+python3 skills/video-background-music-identification/scripts/separate_vocals.py \
+  analysis/full_audio.wav --output-dir analysis
 ```
 
 Submit a fingerprint after explicit consent:
@@ -118,6 +154,8 @@ python3 skills/video-background-music-identification/scripts/compare_candidate.p
   --output analysis/comparison.json
 ```
 
+Use `--candidate-start` and `--candidate-duration` to constrain unusually long references. JSON stores filenames by default; add `--include-paths` only for a private local audit.
+
 ## Output labels
 
 | File | Meaning |
@@ -126,9 +164,18 @@ python3 skills/video-background-music-identification/scripts/compare_candidate.p
 | `full_audio.mp3` | Untouched listening copy |
 | `music_harmonic_hpss.wav` | Harmonic-emphasized analysis derivative |
 | `music_harmonic_hpss.mp3` | Listening copy of the HPSS derivative |
+| `music_no_vocals.wav` | Optional Demucs derivative for speech-heavy mixtures |
 | `manifest.json` | Source metadata, hashes, parameters, and file annotations |
 
 An external ambience preview must retain its reference label. It must not be presented as a source-isolated wind stem.
+
+## Privacy defaults
+
+- Manifests and comparison JSON store filenames without absolute local paths.
+- `--include-paths` is an explicit opt-in for private local audits.
+- Demucs downloads model weights and processes audio locally.
+- Shazam fingerprint submission remains external and requires the consent flag.
+- Source media, commercial audio, cookies, and credentials stay outside the repository.
 
 ## Worked case
 
@@ -148,9 +195,12 @@ python3 /path/to/skill-creator/scripts/quick_validate.py \
   skills/video-background-music-identification
 
 python3 /path/to/plugin-creator/scripts/validate_plugin.py .
+
+python3 -m pip install -r skills/video-background-music-identification/scripts/requirements-dev.txt
+python3 -m pytest -q
 ```
 
-The scripts have been tested against the worked case. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and verification requirements.
+GitHub Actions runs the portable test suite on every push and pull request. The scripts have also been tested against the worked case. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
 
 ## License
 

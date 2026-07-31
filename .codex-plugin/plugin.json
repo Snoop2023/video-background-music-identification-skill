@@ -1,6 +1,6 @@
 {
   "name": "video-background-music-identification-skill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Extract, separate, identify, and independently verify background music in noisy video.",
   "author": {
     "name": "Snoopy-zhouyue",
@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "Video Background Music Identification",
     "shortDescription": "Identify and verify music hidden inside noisy video audio.",
-    "longDescription": "Extract mixed video audio, separate harmonic music from ambience, obtain consent-gated fingerprint candidates, and independently verify exact recordings with full-track normalized cross-correlation.",
+    "longDescription": "Extract selected video audio, separate harmonic music from ambience or speech, obtain consent-gated fingerprint candidates, and independently verify exact recordings with normalized cross-correlation.",
     "developerName": "Snoopy-zhouyue",
     "category": "Productivity",
     "capabilities": [

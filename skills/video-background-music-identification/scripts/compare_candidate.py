@@ -12,8 +12,15 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfiltfilt
 
 
-def load_audio(path: Path, sample_rate: int, low_hz: float, high_hz: float) -> np.ndarray:
-    audio, _ = librosa.load(path, sr=sample_rate, mono=True)
+def load_audio(
+    path: Path,
+    sample_rate: int,
+    low_hz: float,
+    high_hz: float,
+    offset: float = 0.0,
+    duration: float | None = None,
+) -> np.ndarray:
+    audio, _ = librosa.load(path, sr=sample_rate, mono=True, offset=offset, duration=duration)
     sos = butter(6, [low_hz, high_hz], btype="bandpass", fs=sample_rate, output="sos")
     return sosfiltfilt(sos, audio).astype(np.float64)
 
@@ -43,14 +50,50 @@ def main() -> None:
     parser.add_argument("--sample-rate", type=int, default=11025)
     parser.add_argument("--low-hz", type=float, default=120.0)
     parser.add_argument("--high-hz", type=float, default=5000.0)
+    parser.add_argument("--query-start", type=float, default=0.0)
+    parser.add_argument("--query-duration", type=float)
+    parser.add_argument("--candidate-start", type=float, default=0.0)
+    parser.add_argument("--candidate-duration", type=float)
+    parser.add_argument(
+        "--include-paths",
+        action="store_true",
+        help="Include absolute local paths in the JSON result; disabled by default for privacy.",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
-    for path in (args.query, args.candidate):
-        if not path.expanduser().is_file():
+    if args.sample_rate <= 0:
+        raise SystemExit("--sample-rate must be greater than zero")
+    if not 0 < args.low_hz < args.high_hz < args.sample_rate / 2:
+        raise SystemExit("Require 0 < --low-hz < --high-hz < Nyquist frequency")
+    for label, value in (("query start", args.query_start), ("candidate start", args.candidate_start)):
+        if value < 0:
+            raise SystemExit(f"{label} must be zero or greater")
+    for label, value in (("query duration", args.query_duration), ("candidate duration", args.candidate_duration)):
+        if value is not None and value <= 0:
+            raise SystemExit(f"{label} must be greater than zero")
+
+    query_path = args.query.expanduser().resolve()
+    candidate_path = args.candidate.expanduser().resolve()
+    for path in (query_path, candidate_path):
+        if not path.is_file():
             raise SystemExit(f"Audio not found: {path}")
-    query = load_audio(args.query.expanduser().resolve(), args.sample_rate, args.low_hz, args.high_hz)
-    candidate = load_audio(args.candidate.expanduser().resolve(), args.sample_rate, args.low_hz, args.high_hz)
+    query = load_audio(
+        query_path,
+        args.sample_rate,
+        args.low_hz,
+        args.high_hz,
+        args.query_start,
+        args.query_duration,
+    )
+    candidate = load_audio(
+        candidate_path,
+        args.sample_rate,
+        args.low_hz,
+        args.high_hz,
+        args.candidate_start,
+        args.candidate_duration,
+    )
     scores = sliding_ncc(candidate, query)
     peak_index = int(np.argmax(np.abs(scores)))
     peak = float(scores[peak_index])
@@ -60,18 +103,21 @@ def main() -> None:
     mask[max(0, peak_index - radius):min(mask.size, peak_index + radius + 1)] = False
     background = abs_scores[mask] if mask.any() else abs_scores
     result = {
-        "query": str(args.query.expanduser().resolve()),
-        "candidate": str(args.candidate.expanduser().resolve()),
+        "query": query_path.name,
+        "candidate": candidate_path.name,
         "sample_rate": args.sample_rate,
         "bandpass_hz": [args.low_hz, args.high_hz],
         "query_duration_seconds": query.size / args.sample_rate,
-        "best_start_seconds": peak_index / args.sample_rate,
-        "best_end_seconds": (peak_index + query.size) / args.sample_rate,
+        "best_start_seconds": args.candidate_start + peak_index / args.sample_rate,
+        "best_end_seconds": args.candidate_start + (peak_index + query.size) / args.sample_rate,
         "best_ncc": peak,
         "best_absolute_ncc": abs(peak),
         "other_positions_abs_median": float(np.median(background)),
         "other_positions_abs_p99": float(np.quantile(background, 0.99)),
     }
+    if args.include_paths:
+        result["query_path"] = str(query_path)
+        result["candidate_path"] = str(candidate_path)
     rendered = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.expanduser().resolve().write_text(rendered, encoding="utf-8")

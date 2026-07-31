@@ -35,10 +35,26 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path, help="Input video or audio file")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--start", type=float, default=0.0, help="Start time in seconds")
+    parser.add_argument("--duration", type=float, help="Maximum clip duration in seconds")
     parser.add_argument("--analysis-rate", type=int, default=22050)
     parser.add_argument("--margin", type=float, default=8.0)
+    parser.add_argument(
+        "--include-paths",
+        action="store_true",
+        help="Include absolute local paths in manifest.json; disabled by default for privacy.",
+    )
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
+
+    if args.start < 0:
+        raise SystemExit("--start must be zero or greater")
+    if args.duration is not None and args.duration <= 0:
+        raise SystemExit("--duration must be greater than zero")
+    if args.analysis_rate <= 0:
+        raise SystemExit("--analysis-rate must be greater than zero")
+    if args.margin <= 0:
+        raise SystemExit("--margin must be greater than zero")
 
     require("ffmpeg")
     require("ffprobe")
@@ -58,15 +74,23 @@ def main() -> None:
     if not args.force and any(path.exists() for path in paths.values()):
         raise SystemExit("Output exists; choose another directory or pass --force")
 
-    probe = subprocess.run(
+    probe_result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(source)],
         check=True,
         capture_output=True,
         text=True,
     )
+    probe = json.loads(probe_result.stdout)
+    if not args.include_paths:
+        probe.get("format", {}).pop("filename", None)
+
     overwrite = "-y" if args.force else "-n"
-    run(["ffmpeg", overwrite, "-v", "error", "-i", str(source), "-vn", "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2", str(paths["wav"])])
-    run(["ffmpeg", overwrite, "-v", "error", "-i", str(source), "-vn", "-c:a", "libmp3lame", "-q:a", "2", str(paths["mp3"])])
+    input_args = ["-ss", str(args.start)] if args.start else []
+    input_args += ["-i", str(source)]
+    if args.duration is not None:
+        input_args += ["-t", str(args.duration)]
+    run(["ffmpeg", overwrite, "-v", "error", *input_args, "-vn", "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2", str(paths["wav"])])
+    run(["ffmpeg", overwrite, "-v", "error", *input_args, "-vn", "-c:a", "libmp3lame", "-q:a", "2", str(paths["mp3"])])
 
     audio, sample_rate = librosa.load(paths["wav"], sr=args.analysis_rate, mono=True)
     harmonic = librosa.effects.harmonic(audio, margin=args.margin)
@@ -79,13 +103,20 @@ def main() -> None:
         "music_harmonic_hpss.wav": "HPSS harmonic-emphasized derivative for analysis.",
         "music_harmonic_hpss.mp3": "Listening copy of the HPSS harmonic derivative.",
     }
+    source_record = {"name": source.name, "sha256": sha256(source), "ffprobe": probe}
+    if args.include_paths:
+        source_record["path"] = str(source)
+    files = {}
+    for name, role in roles.items():
+        file_record = {"name": name, "sha256": sha256(output / name), "role": role}
+        if args.include_paths:
+            file_record["path"] = str(output / name)
+        files[name] = file_record
     manifest = {
-        "source": {"path": str(source), "sha256": sha256(source), "ffprobe": json.loads(probe.stdout)},
+        "source": source_record,
+        "clip": {"start_seconds": args.start, "duration_seconds": args.duration},
         "processing": {"analysis_rate": sample_rate, "hpss_margin": args.margin},
-        "files": {
-            name: {"path": str(output / name), "sha256": sha256(output / name), "role": role}
-            for name, role in roles.items()
-        },
+        "files": files,
     }
     paths["manifest"].write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(paths["manifest"])

@@ -12,6 +12,14 @@ Contributions that improve extraction reliability, source separation, candidate 
 6. Run the Skill and Plugin validators.
 7. Test changed scripts on a representative input and document the result.
 
+Run the automated test suite:
+
+```bash
+python3 -m pip install -r skills/video-background-music-identification/scripts/requirements-core.txt
+python3 -m pip install -r skills/video-background-music-identification/scripts/requirements-dev.txt
+python3 -m pytest -q
+```
+
 ## Pull request description
 
 Explain the user problem, the change, the evidence used to validate it, and any remaining limitations. Include generated measurements or short logs when they help reviewers reproduce the result.

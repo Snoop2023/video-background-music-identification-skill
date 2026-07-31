@@ -10,15 +10,16 @@ Build an auditable evidence chain from the supplied media to a verified recordin
 ## Workflow
 
 1. Inspect the source with `ffprobe`. Record duration, codecs, sample rate, channels, file size, and SHA-256.
-2. Run `scripts/prepare_audio.py` to create a lossless source track, a listening MP3, and an HPSS harmonic layer.
+2. For long media, select a representative 20–90 second interval with `--start` and `--duration`. Run `scripts/prepare_audio.py` to create a lossless source track, a listening MP3, and an HPSS harmonic layer.
 3. Listen to the original and harmonic versions. Label audible layers such as music, wind, speech, machinery, and added effects.
-4. Inspect a spectrogram when the mixture is ambiguous. Look for sustained horizontal harmonic structures versus broad, irregular noise.
-5. Obtain explicit user consent before sending any fingerprint to an external recognition service.
-6. Run `scripts/recognize_shazam.py` first on the original track and then, when required, on the harmonic layer. Never send the source video through this script.
-7. Treat every match as a hypothesis. Check whether it explains the requested layer, version, vocals, instrumentation, duration, and apparent timestamp.
-8. Acquire an authorized or official candidate recording for local verification. Preserve its URL and metadata.
-9. Run `scripts/compare_candidate.py` to search the full candidate for the query segment. Compare the best peak with the background distribution and at least one plausible wrong candidate when possible.
-10. Report the conclusion, confidence, exact version, aligned time span, direct official playback link, evidence, rejected candidates, privacy boundary, and limitations.
+4. Choose separation by interference: use HPSS for broad wind or transient noise; run `scripts/separate_vocals.py` when speech or singing dominates. Preserve every derivative label.
+5. Inspect a spectrogram when the mixture is ambiguous. Look for sustained horizontal harmonic structures versus broad, irregular noise.
+6. Obtain explicit user consent before sending any fingerprint to an external recognition service.
+7. Run `scripts/recognize_shazam.py` first on the original track and then, when required, on the best target-music derivative. Never send the source video through this script.
+8. Treat every match as a hypothesis. Check whether it explains the requested layer, version, vocals, instrumentation, duration, and apparent timestamp.
+9. Acquire an authorized or official candidate recording for local verification. Preserve its URL and metadata.
+10. Run `scripts/compare_candidate.py` to search the full candidate for the query segment. Limit unusually long candidates with the clip options. Compare the best peak with the background distribution and at least one plausible wrong candidate when possible.
+11. Report the conclusion, confidence, exact version, aligned time span, direct official playback link, evidence, rejected candidates, privacy boundary, and limitations.
 
 ## Decision Gates
 
@@ -35,6 +36,7 @@ Use stable labels in every handoff:
 
 - `full_audio.wav` / `full_audio.mp3`: untouched audio extraction containing every mixed layer.
 - `music_harmonic_hpss.wav` / `.mp3`: harmonic-emphasized analysis derivative.
+- `music_no_vocals.wav`: optional Demucs derivative for speech- or vocal-heavy mixtures.
 - `manifest.json`: source metadata, hashes, parameters, and file-role annotations.
 - Recognition JSON: external candidate evidence.
 - Comparison JSON: local alignment evidence.
@@ -50,10 +52,11 @@ Never label an external ambience preview as an isolated stem from the source.
 
 ## Dependencies
 
-Require `ffmpeg` and `ffprobe`. Install Python packages from `scripts/requirements.txt`. Treat `shazamio` as an unofficial client whose behavior can change; document failures and use another authorized recognition service when necessary.
+Require `ffmpeg` and `ffprobe`. Install `scripts/requirements-core.txt`; add `requirements-recognition.txt` for Shazam or `requirements-speech.txt` for Demucs only when needed. Treat `shazamio` as an unofficial client whose behavior can change; document failures and use another authorized recognition service when necessary.
 
 ## Privacy and Copyright
 
 - Ask before any external fingerprint submission, even when the API sends a compact signature.
 - Keep source media, extracted commercial audio, downloaded reference masters, cookies, and API credentials out of public repositories.
+- Keep absolute paths out of shareable JSON. Use `--include-paths` only for private local audits that require them.
 - Publish code, parameters, hashes, short factual metadata, and derived measurements. Link to authorized playback pages.
