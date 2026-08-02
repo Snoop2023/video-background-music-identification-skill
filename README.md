@@ -5,16 +5,20 @@
 [![Plugin Manifest](https://img.shields.io/badge/Codex-Plugin-44546A)](.codex-plugin/plugin.json)
 [![Validate](https://github.com/Snoop2023/video-background-music-identification-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/Snoop2023/video-background-music-identification-skill/actions/workflows/validate.yml)
 
-A reusable Codex Skill and Plugin for identifying music hidden inside noisy video audio. It extracts the mixed track, separates harmonic music from wind or sound effects, requests fingerprint matches with explicit consent, and independently verifies candidates through full-track normalized cross-correlation.
+**[中文说明 → README.zh-CN.md](README.zh-CN.md)**
+
+A reusable Codex Skill and Plugin for identifying music hidden inside noisy video audio. It checks metadata and visual clues first, extracts the mixed track, separates harmonic music from wind or sound effects, requests fingerprint matches with explicit consent, and independently verifies candidates through full-track normalized cross-correlation.
 
 **中文简介：** 用于分析带有风声、人声、机械声或音效的视频。它会区分声音层、降低误识别风险，并输出带证据、时间对齐和官方播放链接的音乐识别报告。
 
 ## Features
 
+- Check metadata, descriptions, and visual clues before any audio analysis.
 - Extract lossless and listening audio copies with FFmpeg.
 - Create an HPSS harmonic layer for music obscured by broad noise.
 - Create an optional Demucs no-vocals layer for speech-heavy material.
 - Gate external Shazam fingerprint submission behind explicit consent.
+- Require adjacent-segment agreement and plausibility filters before trusting a match.
 - Verify the exact recording and timestamp with strict sliding NCC.
 - Compare against plausible false positives instead of trusting one match.
 - Process selected intervals from long videos and redact local paths by default.
@@ -37,7 +41,8 @@ A reusable Codex Skill and Plugin for identifying music hidden inside noisy vide
 ├── tests/                             # Synthetic and privacy regression tests
 ├── CONTRIBUTING.md
 ├── LICENSE
-└── README.md
+├── README.md
+└── README.zh-CN.md                    # 中文说明
 ```
 
 This follows the standard separation between human-facing repository documentation and agent-facing Skill instructions. Detailed theory and examples stay in `references/` so the core `SKILL.md` remains compact.
@@ -100,17 +105,19 @@ Invoke the Skill explicitly:
 Use $video-background-music-identification to identify and independently verify the background music in this video.
 ```
 
-It can also activate when a request asks for a song, score, symphony, or instrumental inside an MP4, MOV, or noisy audio recording.
+It can also activate when a request asks for a song, score, symphony, or instrumental inside an MP4, MOV, or noisy audio recording — including Chinese phrasing such as 「这个视频的BGM是什么」.
 
 ## Harness workflow
 
 ```text
 Media input
+  -> metadata / visual / description clues first
   -> metadata + SHA-256
   -> untouched audio extraction
   -> audible-layer analysis + spectrogram
   -> HPSS harmonic separation
   -> consent-gated fingerprint candidates
+  -> adjacent-segment agreement + plausibility filters
   -> official or authorized reference lookup
   -> strict full-track NCC alignment
   -> false-positive control
